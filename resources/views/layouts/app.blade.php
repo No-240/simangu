@@ -70,6 +70,12 @@
                 <span class="label">Barang Keluar</span>
             </a>
 
+            <a href="{{ url('/dokumen') }}"
+               class="{{ $linkBase }} {{ request()->is('dokumen*') ? $linkOn : $linkOff }}">
+                <i class="fa-solid fa-file-export w-5 text-center"></i>
+                <span class="label">Dokumen</span>
+            </a>
+
             <p class="label px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Laporan</p>
             <a href="{{ route('laporan') }}"
                class="{{ $linkBase }} {{ request()->is('laporan*') ? $linkOn : $linkOff }}">

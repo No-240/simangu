@@ -5,6 +5,7 @@ use App\Http\Controllers\BarangController;
 use App\Http\Controllers\BarangMasukController;
 use App\Http\Controllers\BarangKeluarController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\DokumenController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -46,4 +47,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/barang/{barang}/detail', [BarangController::class, 'detail']);
         Route::resource('barang', BarangController::class)->only(['index', 'store', 'update', 'destroy']);
     });
+
+    Route::get('/dokumen', [DokumenController::class, 'index'])->name('dokumen.index');
+    Route::get('/dokumen/surat-jalan/baru', [DokumenController::class, 'buatSuratJalan'])->name('dokumen.surat-jalan.baru');
+    Route::post('/dokumen/surat-jalan', [DokumenController::class, 'simpanSuratJalan'])->name('dokumen.surat-jalan.simpan');
+    Route::get('/dokumen/{dokumen}/unduh', [DokumenController::class, 'unduh'])->name('dokumen.unduh');
+    Route::post('/dokumen/{dokumen}/batal', [DokumenController::class, 'batal'])
+        ->middleware('role:admin')->name('dokumen.batal');
+    Route::get('/dokumen/invoice/baru', [DokumenController::class, 'buatInvoice'])->name('dokumen.invoice.baru');
+    Route::post('/dokumen/invoice', [DokumenController::class, 'simpanInvoice'])->name('dokumen.invoice.simpan');
 });

@@ -80,6 +80,12 @@ class BarangKeluarController extends Controller
 
     public function destroy(BarangKeluar $barangKeluar)
     {
+        if (DB::table('dokumen_barang_keluar')->where('barang_keluar_id', $barangKeluar->id)->exists()) {
+            throw ValidationException::withMessages([
+                'hapus' => 'Barang keluar ini sudah masuk dokumen dan tidak bisa dihapus. Batalkan dokumennya lebih dulu.',
+            ]);
+        }
+        
         DB::transaction(function () use ($barangKeluar) {
             $barang = Barang::lockForUpdate()->findOrFail($barangKeluar->barang_id);
 
