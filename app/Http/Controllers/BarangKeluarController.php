@@ -8,6 +8,7 @@ use App\Models\BarangKeluar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Http\Controllers\RakController;
 
 class BarangKeluarController extends Controller
 {

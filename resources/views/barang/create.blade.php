@@ -75,7 +75,12 @@
 
                     <div>
                         <label for="barang_lokasi" class="{{ $label }}">Lokasi / Rak <span class="text-muted">(opsional)</span></label>
-                        <input type="text" id="barang_lokasi" name="lokasi" placeholder="Contoh: Rak A1" maxlength="50" class="{{ $input }}">
+                        <select id="barang_lokasi" name="lokasi" class="{{ $input }}">
+                            <option value="">- Tanpa rak -</option>
+                            @foreach (\App\Models\Rak::orderBy('nama_rak')->pluck('nama_rak') as $namaRak)
+                                <option value="{{ $namaRak }}">{{ $namaRak }}</option>
+                            @endforeach
+                        </select>
                         <p id="alert-lokasi" class="{{ $error }}"></p>
                     </div>
 

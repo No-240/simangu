@@ -51,14 +51,29 @@
 </div>
 
 {{-- Grafik --}}
-<div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-    <div class="rounded-xl border border-line bg-surface p-5 lg:col-span-2">
-        <h2 class="mb-4 font-semibold text-slate-100">Jumlah Jenis Barang per Kategori</h2>
-        <canvas id="chartKategori" height="120"></canvas>
-    </div>
+<div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
     <div class="rounded-xl border border-line bg-surface p-5">
-        <h2 class="mb-4 font-semibold text-slate-100">Status Stok</h2>
-        <canvas id="chartStatus"></canvas>
+        <h2 class="font-semibold text-slate-100">Stok per Lokasi / Rak</h2>
+        <p class="mb-4 text-xs text-muted">Total stok barang di setiap rak gudang</p>
+        <div id="chartLokasi" class="h-72"></div>
+    </div>
+
+    <div class="rounded-xl border border-line bg-surface p-5">
+        <h2 class="font-semibold text-slate-100">Komposisi Stok per Kategori</h2>
+        <p class="mb-4 text-xs text-muted">Pembagian jumlah stok berdasarkan kategori barang</p>
+        <div id="chartKomposisi" class="h-72"></div>
+    </div>
+
+    <div class="rounded-xl border border-line bg-surface p-5">
+        <h2 class="font-semibold text-slate-100">Tren Barang Masuk dan Keluar</h2>
+        <p class="mb-4 text-xs text-muted">Total jumlah per bulan, 6 bulan terakhir</p>
+        <div class="h-72"><canvas id="chartTren"></canvas></div>
+    </div>
+
+    <div class="rounded-xl border border-line bg-surface p-5">
+        <h2 class="font-semibold text-slate-100">Level Stok terhadap Minimum</h2>
+        <p class="mb-4 text-xs text-muted">8 barang dengan stok terendah dibanding batas minimumnya</p>
+        <div id="chartLevel"></div>
     </div>
 </div>
 
@@ -200,7 +215,10 @@
 @endsection
 
 @push('scripts')
+<script src="https://code.highcharts.com/highcharts.js"></script>
+<script src="https://www.gstatic.com/charts/loader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // Pencarian dan filter status
@@ -220,22 +238,75 @@ document.addEventListener('DOMContentLoaded', function () {
     cari.addEventListener('input', terapkan);
     filter.addEventListener('change', terapkan);
 
-    // Grafik
-    var teks = '#94a3b8';
-    var garis = 'rgba(255,255,255,0.06)';
+    // Data grafik dari controller
+    var chart = @json($chart);
+    var teks  = '#94a3b8';
+    var garis = 'rgba(255,255,255,0.08)';
+    var warna = ['#22c55e', '#3b82f6', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6', '#ec4899', '#eab308'];
 
-    new Chart(document.getElementById('chartKategori'), {
-        type: 'bar',
+    function kosong(el, pesan) {
+        el.innerHTML = '<p class="py-24 text-center text-sm text-muted">' + pesan + '</p>';
+    }
+
+    // 1. Highcharts: stok per lokasi (kolom)
+    var elLokasi = document.getElementById('chartLokasi');
+    if (chart.lokasi.label.length === 0) {
+        kosong(elLokasi, 'Belum ada data barang.');
+    } else {
+        Highcharts.chart('chartLokasi', {
+            chart: { type: 'column', backgroundColor: 'transparent' },
+            title: { text: null },
+            credits: { enabled: false },
+            legend: { enabled: false },
+            xAxis: { categories: chart.lokasi.label, lineColor: garis, labels: { style: { color: teks } } },
+            yAxis: { title: { text: null }, min: 0, allowDecimals: false, gridLineColor: garis, labels: { style: { color: teks } } },
+            tooltip: { pointFormat: 'Stok: <b>{point.y}</b>' },
+            plotOptions: {
+                column: {
+                    color: '#22c55e', borderWidth: 0, borderRadius: 4,
+                    dataLabels: { enabled: true, style: { color: '#e2e8f0', textOutline: 'none' } }
+                }
+            },
+            series: [{ name: 'Stok', data: chart.lokasi.nilai }]
+        });
+    }
+
+    // 2. Google Charts: komposisi stok per kategori (donat)
+    var elKomposisi = document.getElementById('chartKomposisi');
+    if (chart.kategori.length === 0) {
+        kosong(elKomposisi, 'Belum ada stok untuk ditampilkan.');
+    } else {
+        google.charts.load('current', { packages: ['corechart'] });
+        google.charts.setOnLoadCallback(function () {
+            var data = google.visualization.arrayToDataTable([['Kategori', 'Stok']].concat(chart.kategori));
+            var opsi = {
+                pieHole: 0.55,
+                backgroundColor: 'transparent',
+                colors: warna,
+                pieSliceText: 'none',
+                pieSliceBorderColor: 'transparent',
+                legend: { position: 'right', textStyle: { color: teks } },
+                chartArea: { width: '95%', height: '85%' }
+            };
+            var gambar = new google.visualization.PieChart(elKomposisi);
+            gambar.draw(data, opsi);
+            window.addEventListener('resize', function () { gambar.draw(data, opsi); });
+        });
+    }
+
+    // 3. Chart.js: tren barang masuk dan keluar (garis area)
+    new Chart(document.getElementById('chartTren'), {
+        type: 'line',
         data: {
-            labels: @json($perKategori->keys()->values()->all()),
-            datasets: [{
-                data: @json($perKategori->values()->all()),
-                backgroundColor: '#22c55e',
-                borderRadius: 6
-            }]
+            labels: chart.bulan,
+            datasets: [
+                { label: 'Barang Masuk', data: chart.masuk, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.15)', fill: true, tension: 0.4 },
+                { label: 'Barang Keluar', data: chart.keluar, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.15)', fill: true, tension: 0.4 }
+            ]
         },
         options: {
-            plugins: { legend: { display: false } },
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: teks } } },
             scales: {
                 x: { ticks: { color: teks }, grid: { display: false } },
                 y: { beginAtZero: true, ticks: { precision: 0, color: teks }, grid: { color: garis } }
@@ -243,21 +314,23 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    new Chart(document.getElementById('chartStatus'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Aman', 'Hampir Habis', 'Habis'],
-            datasets: [{
-                data: [{{ $aman }}, {{ $hampir }}, {{ $habis }}],
-                backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'],
-                borderWidth: 0
-            }]
-        },
-        options: {
-            cutout: '68%',
-            plugins: { legend: { labels: { color: teks } } }
-        }
-    });
+    // 4. ApexCharts: stok terhadap minimum (batang horizontal)
+    var elLevel = document.getElementById('chartLevel');
+    if (chart.level.nama.length === 0) {
+        kosong(elLevel, 'Belum ada barang dengan stok minimum.');
+    } else {
+        new ApexCharts(elLevel, {
+            chart: { type: 'bar', height: 300, toolbar: { show: false }, background: 'transparent', foreColor: teks },
+            series: [{ name: 'Stok terhadap minimum', data: chart.level.persen }],
+            plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 4, barHeight: '60%' } },
+            colors: chart.level.persen.map(function (p) { return p <= 100 ? '#ef4444' : (p <= 150 ? '#f59e0b' : '#22c55e'); }),
+            legend: { show: false },
+            dataLabels: { enabled: true, formatter: function (v) { return v + '%'; } },
+            xaxis: { categories: chart.level.nama, labels: { formatter: function (v) { return v + '%'; } } },
+            grid: { borderColor: garis },
+            tooltip: { theme: 'dark', y: { formatter: function (v) { return v + '% dari stok minimum'; } } }
+        }).render();
+    }
 });
 </script>
 @endpush

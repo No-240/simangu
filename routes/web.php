@@ -7,6 +7,7 @@ use App\Http\Controllers\BarangKeluarController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\DokumenController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\RakController;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -46,6 +47,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/barang/get-data', [BarangController::class, 'getData']);
         Route::get('/barang/{barang}/detail', [BarangController::class, 'detail']);
         Route::resource('barang', BarangController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::resource('rak', RakController::class)->only(['index', 'store', 'update', 'destroy']);
     });
 
     Route::get('/dokumen', [DokumenController::class, 'index'])->name('dokumen.index');

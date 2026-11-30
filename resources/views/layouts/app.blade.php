@@ -56,6 +56,11 @@
                     <i class="fa-solid fa-cubes w-5 text-center"></i>
                     <span class="label">Data Barang</span>
                 </a>
+                <a href="{{ url('/rak') }}"
+                   class="{{ $linkBase }} {{ request()->is('rak', 'rak/*') ? $linkOn : $linkOff }}">
+                    <i class="fa-solid fa-warehouse w-5 text-center"></i>
+                    <span class="label">Data Rak</span>
+                </a>
             @endif
 
             <p class="label px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Transaksi</p>

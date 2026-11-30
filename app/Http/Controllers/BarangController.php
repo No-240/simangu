@@ -75,6 +75,7 @@ class BarangController extends Controller
             'lokasi'       => ['nullable', 'string', 'max:50'],
             'stok_minimum' => ['required', 'integer', 'min:0'],
             'harga'        => ['required', 'integer', 'min:0'],
+            'lokasi'       => ['nullable', 'string', 'max:50', 'exists:rak,nama_rak'],
         ], [
             'kode.unique' => 'Kode barang sudah digunakan.',
         ]);
