@@ -8,6 +8,7 @@ use App\Models\BarangKeluar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Http\Controllers\RakController;
 
 class BarangKeluarController extends Controller
 {
@@ -65,6 +66,7 @@ class BarangKeluarController extends Controller
                 'barang_id'      => $barang->id,
                 'user_id'        => auth()->id(),
                 'jumlah'         => $data['jumlah'],
+                'harga_satuan'   => $barang->harga,
                 'tanggal'        => $data['tanggal'],
                 'keperluan'      => $data['keperluan'] ?? null,
                 'penerima'       => $data['penerima'] ?? null,
@@ -79,6 +81,12 @@ class BarangKeluarController extends Controller
 
     public function destroy(BarangKeluar $barangKeluar)
     {
+        if (DB::table('dokumen_barang_keluar')->where('barang_keluar_id', $barangKeluar->id)->exists()) {
+            throw ValidationException::withMessages([
+                'hapus' => 'Barang keluar ini sudah masuk dokumen dan tidak bisa dihapus. Batalkan dokumennya lebih dulu.',
+            ]);
+        }
+        
         DB::transaction(function () use ($barangKeluar) {
             $barang = Barang::lockForUpdate()->findOrFail($barangKeluar->barang_id);
 
