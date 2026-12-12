@@ -38,7 +38,7 @@
         ['label' => 'Hampir Habis',       'nilai' => $hampir,     'ikon' => 'fa-triangle-exclamation', 'warna' => 'bg-amber-500/15 text-amber-300'],
         ['label' => 'Stok Habis',         'nilai' => $habis,      'ikon' => 'fa-circle-xmark',         'warna' => 'bg-red-500/15 text-red-300'],
     ] as $k)
-        <div class="rounded-xl border border-line bg-surface p-5">
+        <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-5">
             <div class="flex items-start justify-between">
                 <p class="text-sm text-muted">{{ $k['label'] }}</p>
                 <span class="flex h-10 w-10 items-center justify-center rounded-full {{ $k['warna'] }}">
@@ -52,28 +52,33 @@
 
 {{-- Grafik --}}
 <div class="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-    <div class="rounded-xl border border-line bg-surface p-5">
+    <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-5">
         <h2 class="font-semibold text-slate-100">Stok per Lokasi / Rak</h2>
         <p class="mb-4 text-xs text-muted">Total stok barang di setiap rak gudang</p>
         <div id="chartLokasi" class="h-72"></div>
     </div>
 
-    <div class="rounded-xl border border-line bg-surface p-5">
+    <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-5">
         <h2 class="font-semibold text-slate-100">Komposisi Stok per Kategori</h2>
         <p class="mb-4 text-xs text-muted">Pembagian jumlah stok berdasarkan kategori barang</p>
         <div id="chartKomposisi" class="h-72"></div>
     </div>
 
-    <div class="rounded-xl border border-line bg-surface p-5">
+    <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-5">
         <h2 class="font-semibold text-slate-100">Tren Barang Masuk dan Keluar</h2>
         <p class="mb-4 text-xs text-muted">Total jumlah per bulan, 6 bulan terakhir</p>
         <div class="h-72"><canvas id="chartTren"></canvas></div>
     </div>
 
-    <div class="rounded-xl border border-line bg-surface p-5">
+    <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-5">
         <h2 class="font-semibold text-slate-100">Level Stok terhadap Minimum</h2>
         <p class="mb-4 text-xs text-muted">8 barang dengan stok terendah dibanding batas minimumnya</p>
         <div id="chartLevel"></div>
+        <p class="mt-3 text-xs text-muted">
+            <span class="font-semibold text-red-300">Merah</span> kritis (di bawah 50%) ·
+            <span class="font-semibold text-amber-300">Kuning</span> menipis (50 sampai 100%) ·
+            <span class="font-semibold text-brand">Hijau</span> aman (di atas 100%)
+        </p>
     </div>
 </div>
 
@@ -101,18 +106,18 @@
                             $persen = $b->stok_minimum > 0 ? min(100, round($b->stok / $b->stok_minimum * 100)) : 0;
                         @endphp
                         <tr class="hover:bg-surface-2">
-                            <td class="px-5 py-3">
+                            <td class="whitespace-nowrap px-5 py-3">
                                 <p class="font-medium text-slate-100">{{ $b->nama }}</p>
                                 <p class="text-xs text-muted">{{ $b->kode }}</p>
                             </td>
                             <td class="px-5 py-3 text-slate-200">{{ $b->stok }} {{ $b->satuan }}</td>
                             <td class="px-5 py-3 text-right text-slate-300">{{ $b->stok_minimum }}</td>
-                            <td class="px-5 py-3">
+                            <td class="whitespace-nowrap px-5 py-3">
                                 <div class="h-2 w-32 overflow-hidden rounded-full bg-surface-2">
                                     <div class="h-2 rounded-full {{ $b->stok == 0 ? 'bg-red-500' : 'bg-amber-400' }}" style="width: {{ $persen }}%"></div>
                                 </div>
                             </td>
-                            <td class="px-5 py-3">
+                            <td class="whitespace-nowrap px-5 py-3">
                                 @if ($b->stok == 0)
                                     <span class="rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-300">Habis</span>
                                 @else
@@ -130,7 +135,7 @@
         </div>
     </div>
 
-    <div class="rounded-xl border border-line bg-surface p-5">
+    <div class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface p-5">
         <h2 class="mb-4 font-semibold text-slate-100">Per Kategori</h2>
         <div class="space-y-4">
             @forelse ($perKategori as $nama => $jumlah)
@@ -193,7 +198,7 @@
                             {{ $b->stok }} <span class="font-normal text-muted">{{ $b->satuan }}</span>
                         </td>
                         <td class="px-5 py-3 text-right text-slate-400">{{ $b->stok_minimum }}</td>
-                        <td class="px-5 py-3">
+                        <td class="whitespace-nowrap px-5 py-3">
                             @if ($status === 'habis')
                                 <span class="rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-300">Habis</span>
                             @elseif ($status === 'hampir')
@@ -215,8 +220,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://code.highcharts.com/highcharts.js"></script>
-<script src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highcharts@11.4.8/highcharts.js"></script><script src="https://www.gstatic.com/charts/loader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
@@ -240,9 +244,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Data grafik dari controller
     var chart = @json($chart);
-    var teks  = '#94a3b8';
-    var garis = 'rgba(255,255,255,0.08)';
-    var warna = ['#22c55e', '#3b82f6', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6', '#ec4899', '#eab308'];
+    var teks  = '#475569';   
+    var garis = 'rgba(15,23,42,0.1)';
+    var warna = ['#059669', '#064e3b', '#f59e0b', '#3b82f6', '#a855f7', '#14b8a6', '#ec4899', '#eab308'];
 
     function kosong(el, pesan) {
         el.innerHTML = '<p class="py-24 text-center text-sm text-muted">' + pesan + '</p>';
@@ -250,7 +254,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 1. Highcharts: stok per lokasi (kolom)
     var elLokasi = document.getElementById('chartLokasi');
-    if (chart.lokasi.label.length === 0) {
+        if (typeof Highcharts === 'undefined') {
+        kosong(elLokasi, 'Grafik gagal dimuat. Periksa koneksi internet.');
+    } else if (chart.lokasi.label.length === 0) {
         kosong(elLokasi, 'Belum ada data barang.');
     } else {
         Highcharts.chart('chartLokasi', {
@@ -263,8 +269,8 @@ document.addEventListener('DOMContentLoaded', function () {
             tooltip: { pointFormat: 'Stok: <b>{point.y}</b>' },
             plotOptions: {
                 column: {
-                    color: '#22c55e', borderWidth: 0, borderRadius: 4,
-                    dataLabels: { enabled: true, style: { color: '#e2e8f0', textOutline: 'none' } }
+                    color: '#059669', borderWidth: 0, borderRadius: 4,
+                    dataLabels: { enabled: true, style: { color: '#1e293b', textOutline: 'none' } }
                 }
             },
             series: [{ name: 'Stok', data: chart.lokasi.nilai }]
@@ -295,18 +301,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // 3. Chart.js: tren barang masuk dan keluar (garis area)
-    new Chart(document.getElementById('chartTren'), {
+        new Chart(document.getElementById('chartTren'), {
         type: 'line',
         data: {
             labels: chart.bulan,
             datasets: [
-                { label: 'Barang Masuk', data: chart.masuk, borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.15)', fill: true, tension: 0.4 },
+                { label: 'Barang Masuk', data: chart.masuk, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.15)', fill: true, tension: 0.4 },
                 { label: 'Barang Keluar', data: chart.keluar, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.15)', fill: true, tension: 0.4 }
             ]
         },
         options: {
             maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: teks } } },
+            layout: { padding: { right: 16 } },
+            plugins: { legend: { position: 'bottom', labels: { color: teks, boxWidth: 14 } } },
             scales: {
                 x: { ticks: { color: teks }, grid: { display: false } },
                 y: { beginAtZero: true, ticks: { precision: 0, color: teks }, grid: { color: garis } }
@@ -323,12 +330,12 @@ document.addEventListener('DOMContentLoaded', function () {
             chart: { type: 'bar', height: 300, toolbar: { show: false }, background: 'transparent', foreColor: teks },
             series: [{ name: 'Stok terhadap minimum', data: chart.level.persen }],
             plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 4, barHeight: '60%' } },
-            colors: chart.level.persen.map(function (p) { return p <= 100 ? '#ef4444' : (p <= 150 ? '#f59e0b' : '#22c55e'); }),
+            colors: chart.level.persen.map(function (p) { return p < 50 ? '#dc2626' : (p <= 100 ? '#f59e0b' : '#059669'); }),
             legend: { show: false },
             dataLabels: { enabled: true, formatter: function (v) { return v + '%'; } },
             xaxis: { categories: chart.level.nama, labels: { formatter: function (v) { return v + '%'; } } },
             grid: { borderColor: garis },
-            tooltip: { theme: 'dark', y: { formatter: function (v) { return v + '% dari stok minimum'; } } }
+            tooltip: { theme: 'light', y: { formatter: function (v) { return v + '% dari stok minimum'; } } }
         }).render();
     }
 });

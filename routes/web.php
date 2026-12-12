@@ -8,6 +8,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\DokumenController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RakController;
+use App\Http\Controllers\LaporanController;
 
 Route::view('/', 'welcome')->name('home');
 
@@ -58,4 +59,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin')->name('dokumen.batal');
     Route::get('/dokumen/invoice/baru', [DokumenController::class, 'buatInvoice'])->name('dokumen.invoice.baru');
     Route::post('/dokumen/invoice', [DokumenController::class, 'simpanInvoice'])->name('dokumen.invoice.simpan');
+
+    Route::middleware(['auth', 'role:admin'])->prefix('laporan')->group(function () {
+    Route::get('/', [LaporanController::class, 'index'])->name('laporan');
+    Route::get('/rekap/unduh', [LaporanController::class, 'unduhRekap'])->name('laporan.rekap.unduh');
+    Route::get('/restock/unduh', [LaporanController::class, 'unduhRestock'])->name('laporan.restock.unduh');
+});
 });
