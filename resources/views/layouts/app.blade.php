@@ -1,7 +1,18 @@
 @php
     $user         = auth()->user();
-    $isAdmin      = $user->role === 'admin';
-    $dashboardUrl = $isAdmin ? url('/admin/inventory') : url('/staff/inventory');
+    $isAdmin        = $user->role === 'admin';
+    $isOwner        = $user->role === 'owner';
+    $canManageUsers = in_array($user->role, ['admin', 'owner'], true);
+    $dashboardUrl   = match ($user->role) {
+        'admin' => url('/admin/inventory'),
+        'owner' => route('user.index'),
+        default => url('/staff/inventory'),
+    };
+    $labelRole      = match ($user->role) {
+        'admin' => 'Admin Gudang',
+        'owner' => 'Owner',
+        default => 'Staff Gudang',
+    };
 
     $linkOn  = 'bg-brand/15 text-brand';
     $linkOff = 'text-muted hover:bg-surface-2 hover:text-slate-100';
@@ -38,7 +49,7 @@
             </span>
             <div class="label min-w-0">
                 <p class="truncate text-sm font-semibold text-slate-100">{{ $user->name }}</p>
-                <p class="text-xs text-muted">{{ $isAdmin ? 'Admin / Owner' : 'Staff Gudang' }}</p>
+                <p class="text-xs text-muted">{{ $labelRole }}</p>
             </div>
         </div>
 
@@ -90,10 +101,10 @@
                 </a>
             @endif
 
-            @if ($isAdmin)
+            @if ($canManageUsers)
                 <p class="label px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Manajemen User</p>
-                <a href="{{ route('pengguna') }}"
-                   class="{{ $linkBase }} {{ request()->is('pengguna*') ? $linkOn : $linkOff }}">
+                <a href="{{ route('user.index') }}"
+                   class="{{ $linkBase }} {{ request()->is('user*') ? $linkOn : $linkOff }}">
                     <i class="fa-solid fa-users w-5 text-center"></i>
                     <span class="label">Manajemen User</span>
                 </a>

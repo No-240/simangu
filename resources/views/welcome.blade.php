@@ -44,22 +44,50 @@
 </head>
 <body class="bg-paper text-ink font-sans leading-relaxed">
 
-    <!-- Navbar -->
-    <nav class="w-full bg-white shadow-sm sticky top-0 z-50">
-        <div class="flex items-center justify-between w-full px-4 sm:px-8 py-3">
-            <a href="{{ url('/') }}" class="flex items-center gap-3">
-                <img src="{{ asset('assets/images/logo.png') }}" alt="Logo CV Jayagiry" class="h-10 w-auto">
-                <div class="leading-tight">
-                    <p class="font-bold text-slate-900">CV JAYAGIRY</p>
-                    <p class="text-xs text-slate-500">SIMANGU</p>
-                </div>
+    <nav class="w-full bg-white border-b border-line sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
+            <a href="{{ route('home') }}" class="flex items-center gap-3">
+                <img src="{{ asset('assets/images/logo.png') }}" alt="Logo CV Jayagiry" class="h-9 w-auto">
+                <span class="leading-tight">
+                    <span class="block text-sm font-bold text-ink">INVENTORY SYSTEM</span>
+                    <span class="block text-[11px] font-semibold text-muted">CV JAYAGIRY</span>
+                </span>
             </a>
-            <a href="{{ route('login') }}"
-            class="inline-flex items-center gap-2 rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800">
-                <i class="fa-solid fa-right-to-bracket"></i> Login
-            </a>
+
+            <!-- Menu desktop -->
+            <div class="hidden md:flex items-center gap-7 text-sm font-medium text-ink">
+                <a href="{{ route('login') }}" class="hover:text-teal-main">Staff</a>
+                <span title="Login owner belum tersedia" class="cursor-not-allowed text-slate-400">
+                    Owner <span class="text-[10px] font-semibold text-slate-400">(Segera)</span>
+                </span>
+            </div>
+
+            <!-- Tombol menu mobile -->
+            <button type="button" id="nav-toggle" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-mobile"
+                class="md:hidden p-2 text-ink hover:text-teal-main">
+                <i class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Menu mobile -->
+        <div id="nav-mobile" class="hidden md:hidden border-t border-line bg-white px-5 py-3 text-sm font-medium text-ink">
+            <a href="{{ route('home') }}" class="block py-2 hover:text-teal-main">Beranda</a>
+            <a href="#features" class="block py-2 hover:text-teal-main">Fitur</a>
+            <a href="#steps" class="block py-2 hover:text-teal-main">Cara Penggunaan</a>
+            <a href="{{ route('login') }}" class="block py-2 hover:text-teal-main">Login Staff</a>
+            <span class="block py-2 text-slate-400 cursor-not-allowed">Login Owner (Segera)</span>
         </div>
     </nav>
+    <script>
+        (function () {
+            var btn = document.getElementById('nav-toggle');
+            var menu = document.getElementById('nav-mobile');
+            btn.addEventListener('click', function () {
+                var open = menu.classList.toggle('hidden') === false;
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        })();
+    </script>
 
     <!-- Hero Section (2 Kolom: Kiri Teks, Kanan Gambar) -->
     <header class="relative overflow-hidden bg-gradient-to-br from-ink to-ink-soft text-white">
@@ -103,7 +131,7 @@
     </header>
 
     <!-- Features Section -->
-    <section id="features" class="py-20 bg-paper">
+    <section id="features" class="py-20 bg-paper scroll-mt-20">
         <div class="max-w-6xl mx-auto px-5 mb-12 flex flex-col items-center text-center">
             <h2 class="text-2xl md:text-[2.1rem] font-bold tracking-tight mb-2 text-teal-dark">Kelola Gudang Lebih Mudah dan Rapi</h2>
             <p class="text-muted max-w-[56ch]">Optimalkan operasional gudang dengan fitur tepat guna tanpa kerumitan.</p>
@@ -138,7 +166,7 @@
     </section>
 
     <!-- Steps Section -->
-    <section id="steps" class="py-24 bg-tint-steps scroll-mt-16">
+    <section id="steps" class="py-24 bg-tint-steps scroll-mt-20">
         <div class="max-w-6xl mx-auto px-5 mb-14 flex flex-col items-center text-center">
             <h2 class="text-3xl md:text-[2.1rem] font-bold text-teal-dark mb-3">Mulai Kelola Inventory dengan Mudah</h2>
             <p class="text-[1.1rem] text-[#435b4a]">Tiga langkah praktis untuk mengoptimalkan operasional gudang Anda.</p>

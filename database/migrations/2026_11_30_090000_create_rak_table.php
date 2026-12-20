@@ -9,6 +9,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('rak')) {
+            return;
+        }
+
+
         Schema::create('rak', function (Blueprint $table) {
             $table->id();
             $table->string('nama_rak', 50)->unique();   // 50 = batas kolom barang.lokasi

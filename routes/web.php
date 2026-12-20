@@ -9,12 +9,23 @@ use App\Http\Controllers\DokumenController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RakController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\UserController;
 
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware('guest')->group(function () {
+    // Login staff (halaman publik)
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+
+    // Login admin: tidak ditautkan dari halaman publik, dibuka manual lewat /admin
+    Route::get('/admin', [AuthController::class, 'showAdminForm'])->name('admin.login');
+    Route::post('/admin', [AuthController::class, 'loginAdmin'])->middleware('throttle:6,1');
+
+    // Login owner: sama seperti admin, dibuka manual lewat /owner
+    Route::get('/owner', [AuthController::class, 'showOwnerForm'])->name('owner.login');
+    Route::post('/owner', [AuthController::class, 'loginOwner'])->middleware('throttle:6,1');
+
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -27,11 +38,11 @@ Route::get('/laporan', fn () => view('placeholder', [
     'deskripsi' => 'Rekap stok dan transaksi barang masuk dan keluar.',
 ]))->name('laporan');
 
-Route::middleware('role:admin')->group(function () {
-    Route::get('/pengguna', fn () => view('placeholder', [
-        'judul'     => 'Manajemen User',
-        'deskripsi' => 'Kelola akun admin dan staff gudang.',
-    ]))->name('pengguna');
+Route::middleware(['auth', 'role:admin,owner'])->prefix('user')->group(function () {
+    Route::get('/', [UserController::class, 'index'])->name('user.index');
+    Route::post('/', [UserController::class, 'store'])->name('user.store');
+    Route::put('/{user}', [UserController::class, 'update'])->name('user.update');
+    Route::patch('/{user}/status', [UserController::class, 'toggleStatus'])->name('user.status');
 });
 
 Route::middleware('auth')->group(function () {

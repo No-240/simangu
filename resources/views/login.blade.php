@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk - SIMANGU</title>
-
+    <title>{{ $judul }} - SIMANGU</title>
     @vite(['resources/css/app.css'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script type="module" src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.7.1/dist/dotlottie-wc.js"></script>
@@ -34,8 +33,8 @@
 
                 <a href="{{ url('/') }}" class="mb-6 block text-xl font-bold tracking-tight text-brand lg:hidden">SIMANGU</a>
 
-                <h1 class="text-2xl font-bold text-slate-100">Selamat datang</h1>
-                <p class="mb-6 mt-1 text-sm text-muted">Masuk ke sistem gudang CV Jaya Giry.</p>
+                <h1 class="text-2xl font-bold text-slate-100">{{ $judul }}</h1>
+                <p class="mb-6 mt-1 text-sm text-muted">{{ $deskripsi }}</p>
 
                 @if ($errors->any())
                     <div class="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300" role="alert">
@@ -43,7 +42,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('login') }}" novalidate class="space-y-5">
+                <form method="POST" action="{{ $aksi }}" novalidate class="space-y-5">
                     @csrf
 
                     <div>

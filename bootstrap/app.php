@@ -4,7 +4,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use App\Http\Middleware\RoleMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,18 +12,24 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Pengaturan redirect otomatis berdasarkan role user[cite: 18]
-        $middleware->redirectGuestsTo('/login');
+        // Tamu diarahkan ke halaman login sesuai area yang dibuka
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*') ? '/admin' : '/login');
+
+        // User yang sudah login diarahkan berdasarkan role
         $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->role) {
             'admin' => '/admin/inventory',
             'staff' => '/staff/inventory',
+            'owner' => '/user',
             default => '/login',
         });
 
-        // Mendaftarkan alias middleware role[cite: 17, 18]
+        // Alias middleware role
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
+
+        // Akun nonaktif otomatis dikeluarkan di semua halaman
+        $middleware->appendToGroup('web', \App\Http\Middleware\CheckUserStatus::class);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

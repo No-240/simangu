@@ -11,13 +11,13 @@ class RoleMiddleware
     /**
      * Hanya izinkan pengguna dengan role tertentu.
      */
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         if (! $request->user()) {
             return redirect()->route('login');
         }
 
-        if ($request->user()->role !== $role) {
+        if (! in_array($request->user()->role, $roles, true)) {
             abort(403);
         }
 
