@@ -88,6 +88,20 @@ Route::middleware('auth')->group(function () {
         Route::post('/dokumen/{dokumen}/batal', [DokumenController::class, 'batal'])->name('dokumen.batal');
     });
 
+    // Stock opname: admin dan owner melihat, hanya admin yang mengelola
+    Route::middleware('role:admin,owner')->group(function () {
+        Route::get('/stock-opname', [\App\Http\Controllers\StockOpnameController::class, 'index'])->name('opname.index');
+        Route::get('/stock-opname/{opname}', [\App\Http\Controllers\StockOpnameController::class, 'show'])->name('opname.show');
+    });
+
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/stock-opname', [\App\Http\Controllers\StockOpnameController::class, 'store'])->name('opname.store');
+        Route::post('/stock-opname/{opname}/simpan', [\App\Http\Controllers\StockOpnameController::class, 'simpan'])->name('opname.simpan');
+        Route::post('/stock-opname/{opname}/selesai', [\App\Http\Controllers\StockOpnameController::class, 'selesai'])->name('opname.selesai');
+        Route::post('/stock-opname/{opname}/batal', [\App\Http\Controllers\StockOpnameController::class, 'batal'])->name('opname.batal');
+    });
+
+
     //Log aktivitas
     Route::get('/log-aktivitas', [\App\Http\Controllers\LogAktivitasController::class, 'index'])
         ->middleware('role:owner')->name('log.index');

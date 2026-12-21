@@ -20,14 +20,14 @@ class LaporanExcel
         self::kop($sheet, 'REKAPITULASI BARANG', 'Periode: ' . $periode);
         self::header($sheet, [
             'No', 'Kode', 'Nama Barang', 'Kategori', 'Lokasi', 'Satuan',
-            'Stok Awal', 'Masuk', 'Keluar', 'Stok Akhir', 'Harga (Rp)', 'Nilai Akhir (Rp)',
+            'Stok Awal', 'Masuk', 'Keluar', 'Penyesuaian', 'Stok Akhir', 'Harga (Rp)', 'Nilai Akhir (Rp)',
         ]);
 
         $baris = 6;
         foreach ($rekap->values() as $i => $b) {
             $sheet->fromArray([
                 $i + 1, $b->kode, $b->nama, $b->kategori ?: '-', $b->lokasi ?: '-', $b->satuan,
-                $b->stok_awal, $b->masuk, $b->keluar, $b->stok_akhir, $b->harga, $b->nilai_akhir,
+                $b->stok_awal, $b->masuk, $b->keluar, $b->penyesuaian, $b->stok_akhir, $b->harga, $b->nilai_akhir,
             ], null, "A{$baris}");
             $baris++;
         }
@@ -36,13 +36,14 @@ class LaporanExcel
         $sheet->setCellValue("C{$baris}", 'TOTAL');
         $sheet->setCellValue("H{$baris}", $rekap->sum('masuk'));
         $sheet->setCellValue("I{$baris}", $rekap->sum('keluar'));
-        $sheet->setCellValue("J{$baris}", $rekap->sum('stok_akhir'));
-        $sheet->setCellValue("L{$baris}", $rekap->sum('nilai_akhir'));
-        $sheet->getStyle("A{$baris}:L{$baris}")->getFont()->setBold(true);
-        $sheet->getStyle("A{$baris}:L{$baris}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E8F3EE');
+        $sheet->setCellValue("J{$baris}", $rekap->sum('penyesuaian'));
+        $sheet->setCellValue("K{$baris}", $rekap->sum('stok_akhir'));
+        $sheet->setCellValue("M{$baris}", $rekap->sum('nilai_akhir'));
+        $sheet->getStyle("A{$baris}:M{$baris}")->getFont()->setBold(true);
+        $sheet->getStyle("A{$baris}:M{$baris}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E8F3EE');
 
-        self::rapikan($sheet, $baris, 'L', ['G', 'H', 'I', 'J', 'K', 'L'],
-            ['A' => 6, 'B' => 16, 'C' => 34, 'D' => 18, 'E' => 14, 'F' => 10, 'G' => 11, 'H' => 10, 'I' => 10, 'J' => 11, 'K' => 14, 'L' => 18]);
+        self::rapikan($sheet, $baris, 'M', ['G', 'H', 'I', 'J', 'K', 'L', 'M'],
+            ['A' => 6, 'B' => 16, 'C' => 34, 'D' => 18, 'E' => 14, 'F' => 10, 'G' => 11, 'H' => 10, 'I' => 10, 'J' => 13, 'K' => 11, 'L' => 14, 'M' => 18]);
 
         $sheet->setCellValue('A' . ($baris + 2), 'Nilai akhir dihitung dengan harga barang saat laporan dibuat.');
 

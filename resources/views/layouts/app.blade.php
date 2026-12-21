@@ -93,6 +93,14 @@
             </a>
 
             @if ($isAdmin || $isOwner)
+                <a href="{{ route('opname.index') }}"
+                   class="{{ $linkBase }} {{ request()->is('stock-opname*') ? $linkOn : $linkOff }}">
+                    <i class="fa-solid fa-clipboard-check w-5 text-center"></i>
+                    <span class="label">Stock Opname</span>
+                </a>
+            @endif
+
+            @if ($isAdmin || $isOwner)
                 <p class="label px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Laporan</p>
                 <a href="{{ route('laporan') }}"
                    class="{{ $linkBase }} {{ request()->is('laporan*') ? $linkOn : $linkOff }}">

@@ -7,6 +7,7 @@ use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class RekapBarang
 {
@@ -24,12 +25,18 @@ class RekapBarang
         $masukSesudah  = self::jumlahPerBarang(BarangMasuk::class, $setelah, null);
         $keluarSesudah = self::jumlahPerBarang(BarangKeluar::class, $setelah, null);
 
-        return Barang::orderBy('nama')->get()->map(function ($b) use ($masuk, $keluar, $masukSesudah, $keluarSesudah) {
+        // Penyesuaian stock opname: selisih hasil hitung fisik terhadap stok sistem
+        $sesuai        = self::penyesuaianPerBarang($mulai, $selesai);
+        $sesuaiSesudah = self::penyesuaianPerBarang($setelah, null);
+
+        return Barang::orderBy('nama')->get()->map(function ($b) use ($masuk, $keluar, $masukSesudah, $keluarSesudah, $sesuai, $sesuaiSesudah) {
             $m = (int) ($masuk[$b->id] ?? 0);
             $k = (int) ($keluar[$b->id] ?? 0);
+            $p = (int) ($sesuai[$b->id] ?? 0);
 
-            $akhir = (int) $b->stok - (int) ($masukSesudah[$b->id] ?? 0) + (int) ($keluarSesudah[$b->id] ?? 0);
-            $awal  = $akhir - $m + $k;
+            $akhir = (int) $b->stok - (int) ($masukSesudah[$b->id] ?? 0) + (int) ($keluarSesudah[$b->id] ?? 0)
+                - (int) ($sesuaiSesudah[$b->id] ?? 0);
+            $awal  = $akhir - $m + $k - $p;
 
             return (object) [
                 'kode'        => $b->kode,
@@ -40,6 +47,7 @@ class RekapBarang
                 'stok_awal'   => $awal,
                 'masuk'       => $m,
                 'keluar'      => $k,
+                'penyesuaian' => $p,
                 'stok_akhir'  => $akhir,
                 'harga'       => (int) $b->harga,
                 'nilai_akhir' => $akhir * (int) $b->harga,
@@ -76,6 +84,20 @@ class RekapBarang
                     'estimasi'     => $saran * (int) $b->harga,
                 ];
             });
+    }
+
+    /** Total selisih opname yang sudah selesai, per barang, menurut tanggal opname diselesaikan. */
+    private static function penyesuaianPerBarang(Carbon $dari, ?Carbon $sampai): Collection
+    {
+        return DB::table('stock_opname_detail as d')
+            ->join('stock_opname as o', 'o.id', '=', 'd.stock_opname_id')
+            ->where('o.status', 'selesai')
+            ->whereNotNull('d.selisih')
+            ->whereDate('o.selesai_pada', '>=', $dari->toDateString())
+            ->when($sampai, fn ($q) => $q->whereDate('o.selesai_pada', '<=', $sampai->toDateString()))
+            ->selectRaw('d.barang_id, SUM(d.selisih) as total')
+            ->groupBy('d.barang_id')
+            ->pluck('total', 'd.barang_id');
     }
 
     private static function jumlahPerBarang(string $model, Carbon $dari, ?Carbon $sampai): Collection

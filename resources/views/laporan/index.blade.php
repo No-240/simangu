@@ -85,6 +85,7 @@
                     <th class="px-5 py-3 text-right font-semibold">Stok Awal</th>
                     <th class="px-5 py-3 text-right font-semibold">Masuk</th>
                     <th class="px-5 py-3 text-right font-semibold">Keluar</th>
+                    <th class="px-5 py-3 text-right font-semibold">Penyesuaian</th>
                     <th class="px-5 py-3 text-right font-semibold">Stok Akhir</th>
                     <th class="px-5 py-3 text-right font-semibold">Nilai (Rp)</th>
                 </tr>
@@ -99,11 +100,12 @@
                         <td class="px-5 py-3 text-right text-slate-200">{{ $rp($b->stok_awal) }}</td>
                         <td class="px-5 py-3 text-right text-brand">{{ $b->masuk ? '+' . $rp($b->masuk) : '-' }}</td>
                         <td class="px-5 py-3 text-right text-amber-300">{{ $b->keluar ? '-' . $rp($b->keluar) : '-' }}</td>
+                        <td class="px-5 py-3 text-right text-slate-300">{{ $b->penyesuaian ? ($b->penyesuaian > 0 ? '+' : '') . number_format($b->penyesuaian, 0, ',', '.') : '-' }}</td>
                         <td class="px-5 py-3 text-right font-semibold text-slate-100">{{ $rp($b->stok_akhir) }} {{ $b->satuan }}</td>
                         <td class="px-5 py-3 text-right text-slate-200">{{ $rp($b->nilai_akhir) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="px-5 py-10 text-center text-muted">Belum ada data barang.</td></tr>
+                    <tr><td colspan="10" class="px-5 py-10 text-center text-muted">Belum ada data barang.</td></tr>
                 @endforelse
             </tbody>
             @if ($rekap->isNotEmpty())
@@ -112,6 +114,7 @@
                         <td colspan="5" class="px-5 py-3 text-right">Total</td>
                         <td class="px-5 py-3 text-right">{{ $rp($ringkasan['masuk']) }}</td>
                         <td class="px-5 py-3 text-right">{{ $rp($ringkasan['keluar']) }}</td>
+                        <td class="px-5 py-3 text-right">{{ $rekap->sum('penyesuaian') > 0 ? '+' : '' }}{{ number_format($rekap->sum('penyesuaian'), 0, ',', '.') }}</td>
                         <td class="px-5 py-3 text-right">{{ $rp($ringkasan['stok']) }}</td>
                         <td class="px-5 py-3 text-right">{{ $rp($ringkasan['nilai']) }}</td>
                     </tr>

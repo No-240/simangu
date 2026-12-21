@@ -15,6 +15,7 @@ class LogAktivitasController extends Controller
         'barang_masuk'  => 'Barang Masuk',
         'barang_keluar' => 'Barang Keluar',
         'dokumen'       => 'Dokumen',
+        'opname'        => 'Stock Opname',
     ];
 
     public function index(Request $request)
