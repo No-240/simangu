@@ -39,14 +39,25 @@ class BarangController extends Controller
 
     public function store(Request $request)
     {
-        Barang::create($this->validasi($request));
+        $barang = Barang::create($this->validasi($request));
+
+        \App\Models\ActivityLog::catat('barang.tambah', "Menambah barang {$barang->kode} - {$barang->nama}");
 
         return response()->json(['message' => 'Data barang berhasil ditambahkan!']);
     }
 
     public function update(Request $request, Barang $barang)
     {
+        $hargaLama = (int) $barang->harga;
+
         $barang->update($this->validasi($request, $barang->id));
+
+        $catatan = "Mengubah data barang {$barang->kode} - {$barang->nama}";
+        if ($hargaLama !== (int) $barang->harga) {
+            $catatan .= ' (harga Rp ' . number_format($hargaLama, 0, ',', '.')
+                . ' menjadi Rp ' . number_format((int) $barang->harga, 0, ',', '.') . ')';
+        }
+        \App\Models\ActivityLog::catat('barang.ubah', $catatan);
 
         return response()->json(['message' => 'Data barang berhasil diubah!']);
     }
@@ -61,6 +72,8 @@ class BarangController extends Controller
         }
 
         $barang->delete();
+
+        \App\Models\ActivityLog::catat('barang.hapus', "Menghapus barang {$barang->kode} - {$barang->nama}");
 
         return response()->json(['message' => 'Data barang berhasil dihapus!']);
     }

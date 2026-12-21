@@ -36,7 +36,7 @@ class AuthController extends Controller
 
     public function loginOwner(Request $request)
     {
-        return $this->masuk($request, 'owner', '/user');
+        return $this->masuk($request, 'owner', '/owner/inventory');
     }
 
     public function login(Request $request)
@@ -81,6 +81,8 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        \App\Models\ActivityLog::catat('login.masuk', 'Login ke sistem');
 
         return redirect()->intended($tujuan);
     }

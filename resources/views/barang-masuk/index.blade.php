@@ -4,14 +4,20 @@
 @section('subtitle', 'Riwayat penerimaan barang di gudang')
 
 @section('content')
+@php
+    $bolehInput = in_array(auth()->user()->role, ['admin', 'staff'], true);
+    $bolehHapus = auth()->user()->role === 'admin';
+@endphp
 <div id="notif" class="fixed right-6 top-20 z-[60] hidden rounded-lg px-4 py-3 text-sm font-medium shadow-lg"></div>
 
+@if ($bolehInput)
 <div class="mb-4 flex justify-end">
     <button type="button" id="btn-tambah"
             class="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-app hover:bg-brand-dark hover:text-white">
         <i class="fa-solid fa-plus"></i> Barang Masuk
     </button>
 </div>
+@endif
 
 <div class="overflow-hidden rounded-xl border border-line bg-surface">
     <div class="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -89,8 +95,12 @@
                     <td class="px-5 py-3 text-right font-semibold text-brand">+${esc(i.jumlah)}</td>
                     <td class="px-5 py-3 text-slate-400">${esc(i.supplier)}</td>
                     <td class="px-5 py-3">
+                        @if ($bolehHapus)
                         <button type="button" data-hapus="${i.id}"
                                 class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Hapus</button>
+                        @else
+                        <span class="text-muted">-</span>
+                        @endif
                     </td>
                 </tr>`).join('')
             : `<tr><td colspan="7" class="px-5 py-10 text-center text-muted">Belum ada data barang masuk.</td></tr>`;
@@ -209,7 +219,7 @@
         if (e.target === modal || e.target.closest('[data-close]')) tutupModal();
     });
 
-    document.getElementById('btn-tambah').addEventListener('click', bukaModal);
+    document.getElementById('btn-tambah')?.addEventListener('click', bukaModal);
     cari.addEventListener('input', render);
 
     // Dibuka dari dashboard: /barang-masuk?tambah=1

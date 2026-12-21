@@ -18,11 +18,17 @@ class DokumenController extends Controller
     /** Riwayat dokumen yang sudah diterbitkan. */
     public function index()
     {
-        $dokumen = Dokumen::with('pembuat:id,name')
+        $query = Dokumen::with('pembuat:id,name')
             ->withCount(['barangKeluar'])
             ->latest('id')
-            ->limit(200)
-            ->get();
+            ->limit(200);
+
+        // Staff hanya melihat surat jalan (invoice memuat harga)
+        if (auth()->user()->role === 'staff') {
+            $query->where('jenis', 'SJ');
+        }
+
+        $dokumen = $query->get();
 
         return view('dokumen.index', compact('dokumen'));
     }
@@ -54,6 +60,8 @@ class DokumenController extends Controller
 
         $dokumen = SuratJalanData::terbitkan($request->input('barang_keluar'), $request->user()->id);
 
+        \App\Models\ActivityLog::catat('dokumen.surat_jalan', "Menerbitkan surat jalan {$dokumen->nomor}");
+
         return redirect()->route('dokumen.index')
             ->with('success', "Surat jalan {$dokumen->nomor} berhasil dibuat. Klik Unduh untuk mengambil filenya.");
     }
@@ -74,6 +82,8 @@ class DokumenController extends Controller
         ]);
 
         $dokumen = InvoiceData::terbitkan((int) $request->input('surat_jalan'), $request->user()->id);
+
+        \App\Models\ActivityLog::catat('dokumen.invoice', "Menerbitkan invoice {$dokumen->nomor}");
 
         return redirect()->route('dokumen.index')
             ->with('success', "Invoice {$dokumen->nomor} berhasil dibuat. Klik Unduh untuk mengambil filenya.");
@@ -130,6 +140,11 @@ class DokumenController extends Controller
     /** File dibuat ulang dari data saat diminta, tidak disimpan di server. */
     public function unduh(Dokumen $dokumen)
     {
+        // Staff hanya boleh mencetak surat jalan
+        if (auth()->user()->role === 'staff' && $dokumen->jenis !== 'SJ') {
+            abort(403);
+        }
+
         if ($dokumen->status === 'batal') {
             return back()->with('error', 'Dokumen ini sudah dibatalkan dan tidak bisa diunduh.');
         }
@@ -169,6 +184,8 @@ class DokumenController extends Controller
                 'dibatalkan_oleh' => $request->user()->id,
             ]);
         });
+
+        \App\Models\ActivityLog::catat('dokumen.batal', "Membatalkan dokumen {$dokumen->nomor}");
 
         return back()->with('success', "Dokumen {$dokumen->nomor} dibatalkan. Nomornya tetap tercatat.");
     }

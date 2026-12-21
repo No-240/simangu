@@ -9,6 +9,7 @@
     $namaJenis = ['SJ' => 'Surat Jalan', 'TRM' => 'Tanda Terima', 'INV' => 'Invoice'];
 @endphp
 
+@if ($isAdmin)
 <div class="mb-4 flex flex-wrap justify-end gap-2">
     <a href="{{ route('dokumen.invoice.baru') }}"
        class="inline-flex items-center gap-2 rounded-lg bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:bg-line">
@@ -19,6 +20,7 @@
         <i class="fa-solid fa-plus"></i> Buat Surat Jalan
     </a>
 </div>
+@endif
 
 <div class="overflow-hidden rounded-xl border border-line bg-surface">
     <div class="overflow-x-auto">

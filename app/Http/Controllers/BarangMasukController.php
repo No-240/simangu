@@ -54,7 +54,7 @@ class BarangMasukController extends Controller
         DB::transaction(function () use ($data) {
             $barang = Barang::lockForUpdate()->findOrFail($data['barang_id']);
 
-            BarangMasuk::create([
+            $trx = BarangMasuk::create([
                 'kode_transaksi' => $this->buatKodeTransaksi(),
                 'barang_id'      => $barang->id,
                 'user_id'        => auth()->id(),
@@ -65,6 +65,11 @@ class BarangMasukController extends Controller
             ]);
 
             $barang->increment('stok', $data['jumlah']);
+
+            \App\Models\ActivityLog::catat(
+                'barang_masuk.tambah',
+                "Mencatat barang masuk {$trx->kode_transaksi}: {$barang->nama} +{$data['jumlah']} {$barang->satuan}"
+            );
         });
 
         return response()->json(['message' => 'Data barang masuk berhasil disimpan!']);
@@ -84,6 +89,11 @@ class BarangMasukController extends Controller
 
             $barang->decrement('stok', $barangMasuk->jumlah);
             $barangMasuk->delete();
+
+            \App\Models\ActivityLog::catat(
+                'barang_masuk.hapus',
+                "Menghapus barang masuk {$barangMasuk->kode_transaksi}: {$barang->nama} {$barangMasuk->jumlah} {$barang->satuan}"
+            );
         });
 
         return response()->json(['message' => 'Data barang masuk berhasil dihapus!']);

@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => match ($request->user()?->role) {
             'admin' => '/admin/inventory',
             'staff' => '/staff/inventory',
-            'owner' => '/user',
+            'owner' => '/owner/inventory',
             default => '/login',
         });
 

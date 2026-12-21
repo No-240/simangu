@@ -32,13 +32,15 @@ class userController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ], $this->pesan());
 
-        user::create([
+        $baru = User::create([
             'name'      => trim($data['name']),
             'email'     => strtolower($data['email']),
             'role'      => $data['role'],
             'password'  => $data['password'],
             'is_active' => true,
         ]);
+
+        \App\Models\ActivityLog::catat('user.buat', "Membuat akun {$baru->email} (role {$baru->role})");
 
         return redirect()->route('user.index')->with('success', "Akun {$data['name']} berhasil dibuat.");
     }
@@ -54,6 +56,8 @@ class userController extends Controller
             'password' => ['nullable', 'confirmed', Password::min(8)],
         ], $this->pesan());
 
+        $peranLama = $user->role;
+
         $user->name  = trim($data['name']);
         $user->email = strtolower($data['email']);
         $user->role  = $data['role'];
@@ -65,6 +69,15 @@ class userController extends Controller
 
         $user->save();
 
+        $catatan = "Mengubah akun {$user->email}";
+        if ($peranLama !== $user->role) {
+            $catatan .= " (role {$peranLama} menjadi {$user->role})";
+        }
+        if (! empty($data['password'])) {
+            $catatan .= ' (password direset)';
+        }
+        \App\Models\ActivityLog::catat('user.ubah', $catatan);
+
         return redirect()->route('user.index')->with('success', "Akun {$user->name} berhasil diperbarui.");
     }
 
@@ -75,6 +88,11 @@ class userController extends Controller
         $user->is_active = ! $user->is_active;
         $user->remember_token = null;
         $user->save();
+
+        \App\Models\ActivityLog::catat(
+            $user->is_active ? 'user.aktifkan' : 'user.nonaktifkan',
+            ($user->is_active ? 'Mengaktifkan' : 'Menonaktifkan') . " akun {$user->email} ({$user->role})"
+        );
 
         $pesan = $user->is_active
             ? "Akun {$user->name} diaktifkan kembali."

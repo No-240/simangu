@@ -5,7 +5,7 @@
     $canManageUsers = in_array($user->role, ['admin', 'owner'], true);
     $dashboardUrl   = match ($user->role) {
         'admin' => url('/admin/inventory'),
-        'owner' => route('user.index'),
+        'owner' => url('/owner/inventory'),
         default => url('/staff/inventory'),
     };
     $labelRole      = match ($user->role) {
@@ -55,7 +55,7 @@
 
         <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
             <a href="{{ $dashboardUrl }}"
-               class="{{ $linkBase }} {{ request()->is('admin/inventory', 'staff/inventory') ? $linkOn : $linkOff }}">
+               class="{{ $linkBase }} {{ request()->is('admin/inventory', 'staff/inventory', 'owner/inventory') ? $linkOn : $linkOff }}">
                 <i class="fa-solid fa-fire w-5 text-center"></i>
                 <span class="label">Dashboard</span>
             </a>
@@ -92,7 +92,7 @@
                 <span class="label">Dokumen</span>
             </a>
 
-            @if ($isAdmin)
+            @if ($isAdmin || $isOwner)
                 <p class="label px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Laporan</p>
                 <a href="{{ route('laporan') }}"
                    class="{{ $linkBase }} {{ request()->is('laporan*') ? $linkOn : $linkOff }}">
@@ -107,6 +107,14 @@
                    class="{{ $linkBase }} {{ request()->is('user*') ? $linkOn : $linkOff }}">
                     <i class="fa-solid fa-users w-5 text-center"></i>
                     <span class="label">Manajemen User</span>
+                </a>
+            @endif
+            @if ($isOwner)
+                <p class="label px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">Audit</p>
+                <a href="{{ route('log.index') }}"
+                   class="{{ $linkBase }} {{ request()->is('log-aktivitas*') ? $linkOn : $linkOff }}">
+                    <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+                    <span class="label">Log Aktivitas</span>
                 </a>
             @endif
         </nav>

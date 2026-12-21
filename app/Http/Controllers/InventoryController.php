@@ -83,4 +83,83 @@ class InventoryController extends Controller
             'barang' => $barang,
         ]);
     }
+
+    /**
+     * Dashboard owner: nilai aset, barang paling laris dan menumpuk, tren masuk-keluar.
+     */
+    public function owner(Request $request)
+    {
+        $periode = (int) $request->query('periode', 6);
+        $periode = in_array($periode, [3, 6, 12], true) ? $periode : 6;
+
+        $awal   = now()->startOfMonth()->subMonths($periode - 1);
+        $barang = Barang::orderBy('nama')->get();
+
+        // Total barang keluar per barang selama periode
+        $keluarPerBarang = BarangKeluar::where('tanggal', '>=', $awal->toDateString())
+            ->selectRaw('barang_id, SUM(jumlah) as total')
+            ->groupBy('barang_id')
+            ->pluck('total', 'barang_id');
+
+        $analisis = $barang->map(fn ($b) => [
+            'kode'   => $b->kode,
+            'nama'   => $b->nama,
+            'satuan' => $b->satuan,
+            'stok'   => (int) $b->stok,
+            'keluar' => (int) ($keluarPerBarang[$b->id] ?? 0),
+            'nilai'  => (int) $b->stok * (int) $b->harga,
+        ]);
+
+        // Fast-moving: paling banyak keluar. Slow-moving: stok ada tetapi paling jarang keluar.
+        $fast = $analisis->where('keluar', '>', 0)->sortByDesc('keluar')->take(5)->values();
+        $slow = $analisis
+            ->where('stok', '>', 0)
+            ->reject(fn ($x) => $fast->contains('kode', $x['kode']))
+            ->sortBy([['keluar', 'asc'], ['nilai', 'desc']])
+            ->take(5)
+            ->values();
+
+        // Tren masuk dan keluar per bulan
+        $bulan = collect(range($periode - 1, 0))->map(fn ($i) => now()->startOfMonth()->subMonths($i));
+
+        $rekap = fn ($model) => $model::where('tanggal', '>=', $awal->toDateString())
+            ->selectRaw("DATE_FORMAT(tanggal, '%Y-%m') as ym, SUM(jumlah) as total")
+            ->groupBy('ym')
+            ->pluck('total', 'ym');
+
+        $masuk  = $rekap(BarangMasuk::class);
+        $keluar = $rekap(BarangKeluar::class);
+
+        // Nilai aset per kategori
+        $nilaiKategori = $barang
+            ->groupBy(fn ($b) => $b->kategori ?: 'Tanpa kategori')
+            ->map(fn ($g) => (int) $g->sum(fn ($b) => (int) $b->stok * (int) $b->harga))
+            ->filter(fn ($n) => $n > 0)
+            ->sortDesc();
+
+        $nilaiKeluar = (int) BarangKeluar::where('tanggal', '>=', $awal->toDateString())
+            ->selectRaw('COALESCE(SUM(jumlah * harga_satuan), 0) as total')
+            ->value('total');
+
+        return view('owner_inventory', [
+            'periode'   => $periode,
+            'fast'      => $fast,
+            'slow'      => $slow,
+            'ringkasan' => [
+                'aset'        => $analisis->sum('nilai'),
+                'jenis'       => $barang->count(),
+                'restock'     => $barang->filter(fn ($b) => $b->stok <= $b->stok_minimum)->count(),
+                'nilaiKeluar' => $nilaiKeluar,
+            ],
+            'chart' => [
+                'bulan'    => $bulan->map(fn ($b) => $b->locale('id')->translatedFormat('M Y'))->values(),
+                'masuk'    => $bulan->map(fn ($b) => (int) ($masuk[$b->format('Y-m')] ?? 0))->values(),
+                'keluar'   => $bulan->map(fn ($b) => (int) ($keluar[$b->format('Y-m')] ?? 0))->values(),
+                'kategori' => [
+                    'label' => $nilaiKategori->keys()->values(),
+                    'nilai' => $nilaiKategori->values(),
+                ],
+            ],
+        ]);
+    }
 }

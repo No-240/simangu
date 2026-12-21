@@ -61,7 +61,7 @@ class BarangKeluarController extends Controller
                 ]);
             }
 
-            BarangKeluar::create([
+            $trx = BarangKeluar::create([
                 'kode_transaksi' => $this->buatKodeTransaksi(),
                 'barang_id'      => $barang->id,
                 'user_id'        => auth()->id(),
@@ -74,6 +74,11 @@ class BarangKeluarController extends Controller
             ]);
 
             $barang->decrement('stok', $data['jumlah']);
+
+            \App\Models\ActivityLog::catat(
+                'barang_keluar.tambah',
+                "Mencatat barang keluar {$trx->kode_transaksi}: {$barang->nama} -{$data['jumlah']} {$barang->satuan}"
+            );
         });
 
         return response()->json(['message' => 'Data barang keluar berhasil disimpan!']);
@@ -93,6 +98,11 @@ class BarangKeluarController extends Controller
             // Stok yang dikembalikan ke gudang
             $barang->increment('stok', $barangKeluar->jumlah);
             $barangKeluar->delete();
+
+            \App\Models\ActivityLog::catat(
+                'barang_keluar.hapus',
+                "Menghapus barang keluar {$barangKeluar->kode_transaksi}: {$barang->nama} {$barangKeluar->jumlah} {$barang->satuan}, stok dikembalikan"
+            );
         });
 
         return response()->json(['message' => 'Data barang keluar berhasil dihapus!']);

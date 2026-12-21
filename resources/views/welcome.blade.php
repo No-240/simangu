@@ -57,9 +57,7 @@
             <!-- Menu desktop -->
             <div class="hidden md:flex items-center gap-7 text-sm font-medium text-ink">
                 <a href="{{ route('login') }}" class="hover:text-teal-main">Staff</a>
-                <span title="Login owner belum tersedia" class="cursor-not-allowed text-slate-400">
-                    Owner <span class="text-[10px] font-semibold text-slate-400">(Segera)</span>
-                </span>
+                <a href="{{ route('owner.login') }}" class="hover:text-teal-main">Login Owner</a>
             </div>
 
             <!-- Tombol menu mobile -->
@@ -75,7 +73,7 @@
             <a href="#features" class="block py-2 hover:text-teal-main">Fitur</a>
             <a href="#steps" class="block py-2 hover:text-teal-main">Cara Penggunaan</a>
             <a href="{{ route('login') }}" class="block py-2 hover:text-teal-main">Login Staff</a>
-            <span class="block py-2 text-slate-400 cursor-not-allowed">Login Owner (Segera)</span>
+            <a href="{{ route('owner.login') }}" class="block py-2 hover:text-teal-main">Owner</a>
         </div>
     </nav>
     <script>
