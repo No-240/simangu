@@ -57,7 +57,7 @@
             <!-- Menu desktop -->
             <div class="hidden md:flex items-center gap-7 text-sm font-medium text-ink">
                 <a href="{{ route('login') }}" class="hover:text-teal-main">Staff</a>
-                <a href="{{ route('owner.login') }}" class="hover:text-teal-main">Login Owner</a>
+                <a href="{{ route('owner.login') }}" class="hover:text-teal-main">Owner</a>
             </div>
 
             <!-- Tombol menu mobile -->

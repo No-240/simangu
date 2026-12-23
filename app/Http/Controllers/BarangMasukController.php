@@ -22,7 +22,7 @@ class BarangMasukController extends Controller
 
     public function getData()
     {
-        $data = BarangMasuk::with('barang:id,kode,nama,satuan')
+        $data = BarangMasuk::with(['barang:id,kode,nama,satuan', 'user:id,name'])
             ->latest('id')
             ->get()
             ->map(fn ($r) => [
@@ -32,6 +32,10 @@ class BarangMasukController extends Controller
                 'nama_barang'    => $r->barang->nama ?? '-',
                 'jumlah'         => $r->jumlah,
                 'supplier'       => $r->supplier ?? '-',
+                'pencatat'       => $r->user->name ?? '-',
+                'status'         => $r->status_verifikasi,
+                'jumlah_awal'    => $r->jumlah_awal,
+                'alasan_koreksi' => $r->alasan_koreksi,
             ]);
 
         return response()->json(['data' => $data]);
@@ -51,7 +55,10 @@ class BarangMasukController extends Controller
     {
         $data = $request->validated();
 
-        DB::transaction(function () use ($data) {
+        // Transaksi yang dicatat admin langsung terverifikasi, dari staff menunggu pemeriksaan admin
+        $admin = auth()->user()->role === 'admin';
+
+        DB::transaction(function () use ($data, $admin) {
             $barang = Barang::lockForUpdate()->findOrFail($data['barang_id']);
 
             $trx = BarangMasuk::create([
@@ -62,6 +69,9 @@ class BarangMasukController extends Controller
                 'tanggal'        => $data['tanggal'],
                 'supplier'       => $data['supplier'] ?? null,
                 'keterangan'     => $data['keterangan'] ?? null,
+                'status_verifikasi' => $admin ? 'terverifikasi' : 'menunggu',
+                'diverifikasi_oleh' => $admin ? auth()->id() : null,
+                'diverifikasi_pada' => $admin ? now() : null,
             ]);
 
             $barang->increment('stok', $data['jumlah']);
@@ -97,6 +107,101 @@ class BarangMasukController extends Controller
         });
 
         return response()->json(['message' => 'Data barang masuk berhasil dihapus!']);
+    }
+
+    /** Tandai satu transaksi sebagai sudah diperiksa admin. */
+    public function verifikasi(BarangMasuk $barangMasuk)
+    {
+        if ($barangMasuk->status_verifikasi === 'terverifikasi') {
+            throw ValidationException::withMessages([
+                'verifikasi' => 'Transaksi ini sudah diverifikasi.',
+            ]);
+        }
+
+        $barangMasuk->update([
+            'status_verifikasi' => 'terverifikasi',
+            'diverifikasi_oleh' => auth()->id(),
+            'diverifikasi_pada' => now(),
+        ]);
+
+        \App\Models\ActivityLog::catat('barang_masuk.verifikasi', "Memverifikasi barang masuk {$barangMasuk->kode_transaksi}");
+
+        return response()->json(['message' => 'Transaksi diverifikasi.']);
+    }
+
+    public function verifikasiSemua()
+    {
+        $jumlah = BarangMasuk::where('status_verifikasi', 'menunggu')->update([
+            'status_verifikasi' => 'terverifikasi',
+            'diverifikasi_oleh' => auth()->id(),
+            'diverifikasi_pada' => now(),
+        ]);
+
+        if ($jumlah > 0) {
+            \App\Models\ActivityLog::catat('barang_masuk.verifikasi', "Memverifikasi {$jumlah} transaksi barang masuk sekaligus");
+        }
+
+        return response()->json(['message' => "{$jumlah} transaksi barang masuk diverifikasi."]);
+    }
+
+    /**
+     * Koreksi jumlah yang salah input. Stok ikut disesuaikan sebesar selisihnya,
+     * jumlah awal tersimpan, dan nilai lama dan baru tercatat di log aktivitas.
+     */
+    public function koreksi(Request $request, BarangMasuk $barangMasuk)
+    {
+        $data = $request->validate([
+            'jumlah' => ['required', 'integer', 'min:1', 'max:99999999'],
+            'alasan' => ['required', 'string', 'min:3', 'max:150'],
+        ], [
+            'jumlah.required' => 'Jumlah yang benar wajib diisi.',
+            'jumlah.integer'  => 'Jumlah harus berupa bilangan bulat.',
+            'jumlah.min'      => 'Jumlah minimal 1.',
+            'alasan.required' => 'Alasan koreksi wajib diisi.',
+            'alasan.min'      => 'Alasan koreksi terlalu singkat.',
+        ]);
+
+        DB::transaction(function () use ($barangMasuk, $data) {
+            $trx    = BarangMasuk::lockForUpdate()->findOrFail($barangMasuk->id);
+            $barang = Barang::lockForUpdate()->findOrFail($trx->barang_id);
+
+            $lama  = (int) $trx->jumlah;
+            $baru  = (int) $data['jumlah'];
+            $delta = $baru - $lama;
+
+            if ($delta === 0) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Jumlah sama dengan data sekarang, tidak ada yang dikoreksi.',
+                ]);
+            }
+
+            // Menurunkan jumlah masuk berarti menarik stok kembali, dan stok yang sudah terpakai tidak boleh minus
+            if ($barang->stok + $delta < 0) {
+                throw ValidationException::withMessages([
+                    'jumlah' => "Stok sudah terpakai. Jumlah tidak bisa diturunkan ke {$baru} (stok sekarang {$barang->stok} {$barang->satuan}).",
+                ]);
+            }
+
+            $trx->update([
+                'jumlah_awal'       => $trx->jumlah_awal ?? $lama,
+                'jumlah'            => $baru,
+                'alasan_koreksi'    => $data['alasan'],
+                'dikoreksi_pada'    => now(),
+                'status_verifikasi' => 'terverifikasi',
+                'diverifikasi_oleh' => auth()->id(),
+                'diverifikasi_pada' => now(),
+            ]);
+
+            $barang->forceFill(['stok' => $barang->stok + $delta])->save();
+
+            $tanda = $delta > 0 ? '+' : '';
+            \App\Models\ActivityLog::catat(
+                'barang_masuk.koreksi',
+                "Koreksi barang masuk {$trx->kode_transaksi}: {$barang->nama} {$lama} menjadi {$baru} ({$tanda}{$delta} {$barang->satuan}). Alasan: {$data['alasan']}"
+            );
+        });
+
+        return response()->json(['message' => 'Jumlah berhasil dikoreksi dan stok disesuaikan.']);
     }
 
     /**

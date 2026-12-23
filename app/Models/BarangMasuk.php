@@ -9,9 +9,17 @@ class BarangMasuk extends Model
 {
     protected $table = 'barang_masuk';
 
-    protected $fillable = ['kode_transaksi', 'barang_id', 'user_id', 'jumlah', 'tanggal', 'supplier', 'keterangan'];
+    protected $fillable = [
+        'kode_transaksi', 'barang_id', 'user_id', 'jumlah', 'tanggal', 'supplier', 'keterangan',
+        'status_verifikasi', 'diverifikasi_oleh', 'diverifikasi_pada',
+        'jumlah_awal', 'alasan_koreksi', 'dikoreksi_pada',
+    ];
 
-    protected $casts = ['tanggal' => 'date'];
+    protected $casts = [
+        'tanggal'           => 'date',
+        'diverifikasi_pada' => 'datetime',
+        'dikoreksi_pada'    => 'datetime',
+    ];
 
     public function barang(): BelongsTo
     {

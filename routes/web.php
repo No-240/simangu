@@ -66,6 +66,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('barang-masuk', BarangMasukController::class)->only(['destroy']);
         Route::resource('barang-keluar', BarangKeluarController::class)->only(['destroy']);
 
+        // Verifikasi dan koreksi transaksi
+        Route::post('/barang-masuk/verifikasi-semua', [BarangMasukController::class, 'verifikasiSemua']);
+        Route::post('/barang-masuk/{barangMasuk}/verifikasi', [BarangMasukController::class, 'verifikasi']);
+        Route::put('/barang-masuk/{barangMasuk}/koreksi', [BarangMasukController::class, 'koreksi']);
+
+        Route::post('/barang-keluar/verifikasi-semua', [BarangKeluarController::class, 'verifikasiSemua']);
+        Route::post('/barang-keluar/{barangKeluar}/verifikasi', [BarangKeluarController::class, 'verifikasi']);
+        Route::put('/barang-keluar/{barangKeluar}/koreksi', [BarangKeluarController::class, 'koreksi']);
+
         Route::get('/barang/get-data', [BarangController::class, 'getData']);
         Route::get('/barang/{barang}/detail', [BarangController::class, 'detail']);
         Route::resource('barang', BarangController::class)->only(['index', 'store', 'update', 'destroy']);

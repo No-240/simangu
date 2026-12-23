@@ -14,6 +14,10 @@
         default => 'Staff Gudang',
     };
 
+    // Jumlah transaksi yang menunggu verifikasi (ditampilkan ke admin dan owner)
+    $menungguMasuk  = ($isAdmin || $isOwner) ? \App\Models\BarangMasuk::where('status_verifikasi', 'menunggu')->count() : 0;
+    $menungguKeluar = ($isAdmin || $isOwner) ? \App\Models\BarangKeluar::where('status_verifikasi', 'menunggu')->count() : 0;
+
     $linkOn  = 'bg-brand/15 text-brand';
     $linkOff = 'text-muted hover:bg-surface-2 hover:text-slate-100';
     $linkBase = 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition';
@@ -79,11 +83,17 @@
                class="{{ $linkBase }} {{ request()->is('barang-masuk*') ? $linkOn : $linkOff }}">
                 <i class="fa-solid fa-arrow-down w-5 text-center"></i>
                 <span class="label">Barang Masuk</span>
+                @if ($menungguMasuk > 0)
+                    <span class="label ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">{{ $menungguMasuk }}</span>
+                @endif
             </a>
             <a href="{{ url('/barang-keluar') }}"
                class="{{ $linkBase }} {{ request()->is('barang-keluar*') ? $linkOn : $linkOff }}">
                 <i class="fa-solid fa-arrow-up w-5 text-center"></i>
                 <span class="label">Barang Keluar</span>
+                @if ($menungguKeluar > 0)
+                    <span class="label ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">{{ $menungguKeluar }}</span>
+                @endif
             </a>
 
             <a href="{{ url('/dokumen') }}"

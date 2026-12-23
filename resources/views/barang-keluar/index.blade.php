@@ -7,6 +7,7 @@
 @php
     $bolehInput = in_array(auth()->user()->role, ['admin', 'staff'], true);
     $bolehHapus = auth()->user()->role === 'admin';
+    $bolehVerifikasi = auth()->user()->role === 'admin';
 @endphp
 <div id="notif" class="fixed right-6 top-20 z-[60] hidden rounded-lg px-4 py-3 text-sm font-medium shadow-lg"></div>
 
@@ -21,9 +22,15 @@
 
 <div class="overflow-hidden rounded-xl border border-line bg-surface">
     <div class="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <input id="cari" type="search" placeholder="Cari kode, barang, atau penerima..."
+        <input id="cari" type="search" placeholder="Cari kode, barang, penerima, atau pencatat..."
                class="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-slate-100 placeholder:text-muted focus:border-brand focus:outline-none sm:w-80">
-        <span id="jumlah-data" class="text-sm text-muted"></span>
+        <div class="flex items-center gap-3">
+            @if ($bolehVerifikasi)
+            <button type="button" id="btn-verifikasi-semua"
+                    class="hidden rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-app hover:bg-brand-dark hover:text-white"></button>
+            @endif
+            <span id="jumlah-data" class="text-sm text-muted"></span>
+        </div>
     </div>
 
     <div class="overflow-x-auto">
@@ -36,6 +43,8 @@
                     <th class="px-5 py-3 font-semibold">Nama Barang</th>
                     <th class="px-5 py-3 text-right font-semibold">Stok Keluar</th>
                     <th class="px-5 py-3 font-semibold">Penerima</th>
+                    <th class="px-5 py-3 font-semibold">Pencatat</th>
+                    <th class="px-5 py-3 font-semibold">Status</th>
                     <th class="px-5 py-3 font-semibold">Opsi</th>
                 </tr>
             </thead>
@@ -49,6 +58,40 @@
     'penerima'      => $penerima,
     'kodeTransaksi' => $kodeTransaksi,
 ])
+
+{{-- Modal koreksi jumlah (khusus admin) --}}
+@if ($bolehVerifikasi)
+<div id="modal-koreksi" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-md rounded-xl border border-line bg-surface p-6">
+        <h2 class="mb-1 text-lg font-semibold text-slate-100">Koreksi Jumlah</h2>
+        <p id="koreksi-info" class="mb-4 text-sm text-muted"></p>
+
+        <form id="form-koreksi">
+            <div class="mb-4">
+                <label for="koreksi-jumlah" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">Jumlah yang benar</label>
+                <input type="number" id="koreksi-jumlah" min="1" step="1" inputmode="numeric" required
+                       class="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-slate-100 focus:border-brand focus:outline-none">
+                <p id="koreksi-err-jumlah" class="alert-field mt-1 hidden text-xs text-red-400"></p>
+            </div>
+
+            <div class="mb-6">
+                <label for="koreksi-alasan" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted">Alasan koreksi</label>
+                <input type="text" id="koreksi-alasan" maxlength="150" required
+                       placeholder="Misalnya: salah ketik, seharusnya 10"
+                       class="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-slate-100 placeholder:text-muted focus:border-brand focus:outline-none">
+                <p id="koreksi-err-alasan" class="alert-field mt-1 hidden text-xs text-red-400"></p>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" data-tutup-koreksi
+                        class="rounded-lg bg-surface-2 px-4 py-2.5 text-sm font-semibold text-slate-100 hover:bg-line">Batal</button>
+                <button type="submit" id="koreksi-simpan"
+                        class="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-app hover:bg-brand-dark hover:text-white">Simpan Koreksi</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')
@@ -60,6 +103,7 @@
     const btnSimpan = document.getElementById('btn-simpan');
     const tbody     = document.getElementById('tbody-data');
     const cari      = document.getElementById('cari');
+    const btnVerSemua = document.getElementById('btn-verifikasi-semua');
     const pilihBarang = document.getElementById('barang_id');
     const stokEl    = document.getElementById('stok');
     const satuanEl  = document.getElementById('satuan_text');
@@ -77,10 +121,31 @@
         setTimeout(() => el.classList.add('hidden'), 2500);
     }
 
+    function badgeStatus(i) {
+        const ok = i.status === 'terverifikasi';
+        const badge = ok
+            ? '<span class="rounded-full bg-brand/15 px-2.5 py-1 text-xs font-semibold text-brand">Terverifikasi</span>'
+            : '<span class="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300">Menunggu</span>';
+        const koreksi = i.jumlah_awal !== null
+            ? `<span class="mt-1 block text-[11px] text-muted" title="${esc(i.alasan_koreksi)}">Dikoreksi, awal ${esc(i.jumlah_awal)}</span>`
+            : '';
+        return badge + koreksi;
+    }
+
+    async function kirim(url, metode, badan) {
+        const opsi = { method: metode, headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } };
+        if (badan) {
+            opsi.headers['Content-Type'] = 'application/json';
+            opsi.body = JSON.stringify(badan);
+        }
+        const res = await fetch(url, opsi);
+        return { ok: res.ok, status: res.status, data: await res.json() };
+    }
+
     function render() {
         const kata  = cari.value.toLowerCase();
         const hasil = semua.filter(i =>
-            (i.kode_transaksi + ' ' + i.nama_barang + ' ' + (i.penerima ?? '')).toLowerCase().includes(kata)
+            (i.kode_transaksi + ' ' + i.nama_barang + ' ' + (i.penerima ?? '') + ' ' + i.pencatat + ' ' + i.status).toLowerCase().includes(kata)
         );
 
         document.getElementById('jumlah-data').textContent = hasil.length + ' data';
@@ -94,16 +159,32 @@
                     <td class="px-5 py-3 text-slate-100">${esc(i.nama_barang)}</td>
                     <td class="px-5 py-3 text-right font-semibold text-red-400">-${esc(i.jumlah)}</td>
                     <td class="px-5 py-3 text-slate-400">${esc(i.penerima)}</td>
+                    <td class="px-5 py-3 text-slate-400">${esc(i.pencatat)}</td>
+                    <td class="px-5 py-3">${badgeStatus(i)}</td>
                     <td class="px-5 py-3">
-                        @if ($bolehHapus)
-                        <button type="button" data-hapus="${i.id}"
-                                class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Hapus</button>
+                        @if ($bolehVerifikasi)
+                        <div class="flex flex-wrap gap-1.5">
+                            ${i.status === 'menunggu'
+                                ? `<button type="button" data-verifikasi="${i.id}"
+                                           class="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-app hover:bg-brand-dark hover:text-white">Verifikasi</button>`
+                                : ''}
+                            <button type="button" data-koreksi="${i.id}"
+                                    class="rounded-lg bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25">Koreksi</button>
+                            <button type="button" data-hapus="${i.id}"
+                                    class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">Hapus</button>
+                        </div>
                         @else
                         <span class="text-muted">-</span>
                         @endif
                     </td>
                 </tr>`).join('')
-            : `<tr><td colspan="7" class="px-5 py-10 text-center text-muted">Belum ada data barang keluar.</td></tr>`;
+            : `<tr><td colspan="9" class="px-5 py-10 text-center text-muted">Belum ada data barang keluar.</td></tr>`;
+
+        const menunggu = semua.filter(i => i.status === 'menunggu').length;
+        if (btnVerSemua) {
+            btnVerSemua.textContent = 'Verifikasi Semua (' + menunggu + ')';
+            btnVerSemua.classList.toggle('hidden', menunggu === 0);
+        }
     }
 
     async function muatData() {
@@ -195,8 +276,23 @@
         }
     });
 
-    // Hapus
+    // Verifikasi, koreksi, dan hapus
     tbody.addEventListener('click', async function (e) {
+        const btnVer = e.target.closest('[data-verifikasi]');
+        const btnKor = e.target.closest('[data-koreksi]');
+
+        if (btnVer) {
+            const r = await kirim('/barang-keluar/' + btnVer.dataset.verifikasi + '/verifikasi', 'POST');
+            notif(r.ok ? r.data.message : pesanError(r.data), r.ok ? 'sukses' : 'gagal');
+            if (r.ok) muatData();
+            return;
+        }
+
+        if (btnKor) {
+            bukaKoreksi(btnKor.dataset.koreksi);
+            return;
+        }
+
         const btn = e.target.closest('[data-hapus]');
         if (!btn) return;
         if (!confirm('Data akan dihapus. Stok akan dikembalikan. Lanjutkan?')) return;
@@ -214,6 +310,78 @@
             notif(pesanError(data), 'gagal');
         }
     });
+
+    // Verifikasi semua yang masih menunggu
+    btnVerSemua?.addEventListener('click', async function () {
+        if (!confirm('Verifikasi semua transaksi yang masih menunggu?')) return;
+        const r = await kirim('/barang-keluar/verifikasi-semua', 'POST');
+        notif(r.ok ? r.data.message : pesanError(r.data), r.ok ? 'sukses' : 'gagal');
+        if (r.ok) muatData();
+    });
+
+    // Koreksi jumlah (admin)
+    const modalKoreksi = document.getElementById('modal-koreksi');
+    const formKoreksi  = document.getElementById('form-koreksi');
+    let idKoreksi = null;
+
+    function bukaKoreksi(id) {
+        const trx = semua.find(i => String(i.id) === String(id));
+        if (!trx || !modalKoreksi) return;
+        idKoreksi = trx.id;
+        bersihkanError();
+        document.getElementById('koreksi-info').textContent =
+            trx.kode_transaksi + ' - ' + trx.nama_barang + ' (jumlah sekarang ' + trx.jumlah + ')';
+        document.getElementById('koreksi-jumlah').value = trx.jumlah;
+        document.getElementById('koreksi-alasan').value = '';
+        modalKoreksi.classList.remove('hidden');
+        modalKoreksi.classList.add('flex');
+        document.getElementById('koreksi-jumlah').select();
+    }
+
+    function tutupKoreksi() {
+        modalKoreksi.classList.add('hidden');
+        modalKoreksi.classList.remove('flex');
+    }
+
+    if (modalKoreksi) {
+        modalKoreksi.addEventListener('click', function (e) {
+            if (e.target === modalKoreksi || e.target.closest('[data-tutup-koreksi]')) tutupKoreksi();
+        });
+
+        formKoreksi.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            bersihkanError();
+            const tombol = document.getElementById('koreksi-simpan');
+            tombol.disabled = true;
+
+            try {
+                const r = await kirim('/barang-keluar/' + idKoreksi + '/koreksi', 'PUT', {
+                    jumlah: document.getElementById('koreksi-jumlah').value,
+                    alasan: document.getElementById('koreksi-alasan').value
+                });
+
+                if (r.ok) {
+                    tutupKoreksi();
+                    notif(r.data.message);
+                    muatData();
+                } else if (r.status === 422 && r.data.errors) {
+                    Object.entries(r.data.errors).forEach(([field, msgs]) => {
+                        const el = document.getElementById('koreksi-err-' + field);
+                        if (el) {
+                            el.textContent = msgs[0];
+                            el.classList.remove('hidden');
+                        }
+                    });
+                } else {
+                    notif(pesanError(r.data), 'gagal');
+                }
+            } catch (err) {
+                notif('Tidak bisa terhubung ke server.', 'gagal');
+            } finally {
+                tombol.disabled = false;
+            }
+        });
+    }
 
     // Tutup modal
     modal.addEventListener('click', function (e) {
